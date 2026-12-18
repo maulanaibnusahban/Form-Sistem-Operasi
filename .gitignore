@@ -11,6 +11,8 @@ frontend/dist/
 backend/.env
 *.env
 *.env.local
+.env.*
+!.env.example
 
 # Logs
 logs/

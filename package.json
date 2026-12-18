@@ -4,10 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "install:all": "npm --prefix backend install && npm --prefix frontend install",
-    "dev": "concurrently -n \"BACKEND,FRONTEND\" -c \"blue,magenta\" \"npm --prefix backend run dev\" \"npm --prefix frontend run dev\"",
-    "build": "npm --prefix frontend run build",
-    "start": "npm --prefix backend start"
+    "install:all": "npm --prefix backend install && npm --prefix frontend install && npm --prefix admin install",
+    "dev": "concurrently -k -n \"BACKEND,CLIENT,ADMIN\" -c \"blue,magenta,yellow\" \"npm run dev:backend\" \"npm run dev:client\" \"npm run dev:admin\"",
+    "dev:client": "npm --prefix frontend run dev",
+    "dev:admin": "npm --prefix admin run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm run build:client && npm run build:admin",
+    "build:client": "npm --prefix frontend run build",
+    "build:admin": "npm --prefix admin run build",
+    "start": "npm --prefix backend start",
+    "db:migrate": "npm --prefix backend run migrate",
+    "admin:create": "npm --prefix backend run admin:create",
+    "test:backend": "npm --prefix backend run test:integration"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

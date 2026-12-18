@@ -1,7 +1,8 @@
 import mysql from 'mysql2/promise';
 import dotenv from 'dotenv';
+import { fileURLToPath } from 'node:url';
 
-dotenv.config();
+dotenv.config({ path: fileURLToPath(new URL('.env', import.meta.url)) });
 
 // Konfigurasi connection pool MySQL
 export const pool = mysql.createPool({
@@ -13,7 +14,39 @@ export const pool = mysql.createPool({
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
+  timezone: 'Z',
 });
+
+// TIMESTAMP dibaca dalam UTC, kemudian ditampilkan dan dikelompokkan dalam WIB.
+pool.on('connection', (connection) => {
+  connection.query("SET SESSION time_zone = '+00:00'", (error) => {
+    if (error) {
+      console.error('[DB] Gagal mengatur zona waktu koneksi:', error.code);
+      connection.destroy();
+    }
+  });
+});
+
+// Statistik dan pagination menggunakan satu snapshot agar konsisten saat data berubah.
+export async function readSnapshot(read) {
+  const connection = await pool.getConnection();
+  try {
+    await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+    await connection.query('START TRANSACTION READ ONLY');
+    const result = await read(connection);
+    await connection.commit();
+    return result;
+  } catch (error) {
+    try {
+      await connection.rollback();
+    } catch {
+      connection.destroy();
+    }
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
 
 // Fungsi inisialisasi tabel responden saat startup server
 export async function initDatabase() {
