@@ -160,7 +160,7 @@ Migration `backend/migrations/001_admin_tables.sql` membuat tabel `admins` dan `
 npm run admin:create
 ```
 
-Masukkan nama administrator, username, email, password minimal 12 karakter, dan konfirmasi password melalui prompt terminal. Input password disembunyikan, password disimpan dalam bentuk hash scrypt dengan salt acak, dan username atau email duplikat ditolak.
+Masukkan nama administrator, username, email, password minimal 8 karakter, dan konfirmasi password melalui prompt terminal. Input password disembunyikan, password disimpan dalam bentuk hash scrypt dengan salt acak, dan username atau email duplikat ditolak.
 
 Buka `http://localhost:5174/login` dan gunakan username atau email akun yang dibuat.
 

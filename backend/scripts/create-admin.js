@@ -2,6 +2,7 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { pool } from '../db.js';
 import { createAdminAccount } from '../utils/adminAccounts.js';
+import { MIN_ADMIN_PASSWORD_LENGTH } from '../utils/adminValidators.js';
 
 let readline;
 
@@ -35,7 +36,7 @@ try {
   const name = await readline.question('Nama administrator: ');
   const username = await readline.question('Username: ');
   const email = await readline.question('Email: ');
-  const password = await askPassword('Password (minimal 12 karakter): ');
+  const password = await askPassword(`Password (minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter): `);
   const confirmation = await askPassword('Ulangi password: ');
 
   if (password !== confirmation) {

@@ -10,7 +10,7 @@ const marker = randomBytes(6).toString('hex');
 const letters = Array.from(Buffer.from(marker), (character) => String.fromCharCode(65 + character % 26)).join('');
 const username = `qa_${marker}`;
 const email = `${username}@example.invalid`;
-const password = randomBytes(24).toString('base64url');
+const password = randomBytes(6).toString('base64url');
 const fixtureEmails = [];
 const fixtures = [];
 const origin = 'http://localhost:5174';
@@ -109,6 +109,7 @@ try {
   await request('/api/admin/logout', { method: 'POST', status: 401 });
   passed('Seluruh endpoint data dan tindakan admin menolak request tanpa sesi.');
 
+  await assert.rejects(createAdminAccount({ name: 'Administrator Uji', username, email, password: '1234567' }), /Password minimal 8 karakter/);
   const admin = await createAdminAccount({ name: 'Administrator Uji', username, email, password });
   adminId = admin.id;
   const [[account]] = await pool.execute('SELECT password_hash FROM admins WHERE id = ?', [adminId]);

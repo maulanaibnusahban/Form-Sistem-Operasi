@@ -1,5 +1,6 @@
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,49}$/;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+export const MIN_ADMIN_PASSWORD_LENGTH = 8;
 
 function normalizedText(value) {
   return typeof value === 'string' ? value.trim() : '';
@@ -43,8 +44,8 @@ export function validateAdminAccount(input = {}) {
   if (email.length > 100 || !EMAIL_PATTERN.test(email)) {
     errors.email = 'Masukkan alamat email yang valid.';
   }
-  if (!validPasswordLength(password) || [...password].length < 12) {
-    errors.password = 'Password minimal 12 karakter dan maksimal 256 byte.';
+  if (!validPasswordLength(password) || [...password].length < MIN_ADMIN_PASSWORD_LENGTH) {
+    errors.password = `Password minimal ${MIN_ADMIN_PASSWORD_LENGTH} karakter dan maksimal 256 byte.`;
   }
 
   return { errors, name, username, email, password };
