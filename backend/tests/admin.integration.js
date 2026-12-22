@@ -214,13 +214,78 @@ try {
   passed('Export XLSX seluruh hasil filter, judul kolom, formula sebagai teks, dan nomor HP.');
 
   const target = fixtures[2];
-  const detail = await request(`/api/admin/participants/${target.id}`, { ...current, status: 200 });
+  const targetPath = `/api/admin/participants/${target.id}`;
+  const detail = await request(targetPath, { ...current, status: 200 });
   assert.equal(detail.body.data.email, target.email);
+  assert.ok(detail.body.programStudiOptions.includes('Akuntansi'));
+
+  const updateName = { nama_lengkap: 'Peserta Uji Diperbarui' };
+  await request(targetPath, { method: 'PATCH', body: updateName, status: 401 });
+  await request(targetPath, { method: 'PATCH', cookie: current.cookie, body: updateName, status: 403 });
+  await request(targetPath, { method: 'PATCH', ...current, origin: 'http://localhost:5173', body: updateName, status: 403 });
+  const preflight = await request(targetPath, { method: 'OPTIONS', headers: { 'Access-Control-Request-Method': 'PATCH', 'Access-Control-Request-Headers': 'content-type,x-csrf-token' }, status: 204 });
+  assert.match(preflight.response.headers.get('Access-Control-Allow-Methods'), /PATCH/);
+  for (const body of [{}, { id: target.id }, { created_at: today }, ['nama_lengkap']]) {
+    await request(targetPath, { method: 'PATCH', ...current, body, status: 400 });
+  }
+  const invalidEdit = await request(targetPath, { method: 'PATCH', ...current, body: { nim: 'invalid', email: 'invalid', no_hp: '123', program_studi: 'invalid' }, status: 422 });
+  assert.deepEqual(Object.keys(invalidEdit.body.errors).sort(), ['email', 'nim', 'no_hp', 'program_studi']);
+
+  const nimConflict = await request(targetPath, { method: 'PATCH', ...current, body: { nim: fixtures[3].nim }, status: 409 });
+  assert.equal(nimConflict.body.errors.nim, 'NIM sudah terdaftar');
+  const emailConflict = await request(targetPath, { method: 'PATCH', ...current, body: { email: fixtures[3].email }, status: 409 });
+  assert.equal(emailConflict.body.errors.email, 'Email sudah terdaftar');
+  assert.deepEqual((await request(targetPath, { ...current, status: 200 })).body.data, detail.body.data);
+  passed('Edit dilindungi autentikasi, origin, CSRF, validasi payload dan constraint unik.');
+
+  let newNim;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const candidate = `Z99.2099.${String(randomInt(100000)).padStart(5, '0')}`;
+    const [rows] = await pool.execute('SELECT id FROM responden WHERE nim = ?', [candidate]);
+    if (!rows.length) { newNim = candidate; break; }
+  }
+  assert.ok(newNim);
+  const editedEmail = `qa-${marker}-edited@example.invalid`;
+  fixtureEmails.push(editedEmail);
+  const edited = { ...updateName, nim: newNim, email: editedEmail, no_hp: '081234567890', program_studi: 'Akuntansi' };
+  await request(targetPath, { method: 'PATCH', ...current, body: { ...edited, nama_lengkap: ` ${edited.nama_lengkap} `, nim: newNim.toLowerCase(), email: editedEmail.toUpperCase() }, status: 200 });
+  const updated = (await request(targetPath, { ...current, status: 200 })).body.data;
+  assert.deepEqual(updated, { ...detail.body.data, ...edited });
+  await request(targetPath, { method: 'PATCH', ...current, body: { email: editedEmail }, status: 200 });
+
+  const concurrentName = 'Peserta Uji Revisi Akhir';
+  const concurrentPhone = '081234567891';
+  await Promise.all([
+    request(targetPath, { method: 'PATCH', ...current, body: { nama_lengkap: concurrentName }, status: 200 }),
+    request(targetPath, { method: 'PATCH', ...current, body: { no_hp: concurrentPhone }, status: 200 }),
+  ]);
+  const finalEdit = (await request(targetPath, { ...current, status: 200 })).body.data;
+  assert.deepEqual(finalEdit, { ...updated, nama_lengkap: concurrentName, no_hp: concurrentPhone });
+  await request(`/api/admin/participants/${formulaFixture.id}`, { method: 'PATCH', ...current, body: { no_hp: '081234567892' }, status: 200 });
+  const legacy = (await request(`/api/admin/participants/${formulaFixture.id}`, { ...current, status: 200 })).body.data;
+  assert.equal(legacy.nama_lengkap, '=SUM(1,2)');
+
+  const updatedFilter = { search: editedEmail, program_studi: 'Akuntansi' };
+  const updatedList = await request(participantPath(updatedFilter), { ...current, status: 200 });
+  assert.deepEqual(updatedList.body.data, [finalEdit]);
+  assert.equal(updatedList.body.pagination.total, 1);
+  const updatedExport = await request(`/api/admin/participants/export?${new URLSearchParams(updatedFilter)}`, { ...current, status: 200 });
+  const updatedSheet = await readSheet(Buffer.from(await updatedExport.response.arrayBuffer()), 'Data Pendaftar');
+  assert.equal(updatedSheet.length, 2);
+  assert.deepEqual(updatedSheet[1].slice(0, 6), [target.id, concurrentName, newNim, editedEmail, concurrentPhone, 'Akuntansi']);
+  const updatedDashboard = await request('/api/admin/dashboard', { ...current, status: 200 });
+  const [[programCount]] = await pool.execute('SELECT COUNT(*) AS total FROM responden WHERE program_studi = ?', ['Akuntansi']);
+  assert.equal(updatedDashboard.body.data.statistics.total, statistics.total);
+  assert.equal(updatedDashboard.body.data.programDistribution.find((program) => program.program_studi === 'Akuntansi').count, Number(programCount.total));
+  passed('Edit semua biodata, update parsial dan bersamaan, data lama, serta hasil filter, export, dan dashboard.');
+
   await request('/api/admin/participants/abc', { ...current, status: 400 });
+  await request('/api/admin/participants/abc', { method: 'PATCH', ...current, body: updateName, status: 400 });
   await request(`/api/admin/participants/${target.id}`, { method: 'DELETE', cookie: current.cookie, status: 403 });
   await request(`/api/admin/participants/${target.id}`, { method: 'DELETE', ...current, origin: 'http://localhost:5173', status: 403 });
   await request(`/api/admin/participants/${target.id}`, { method: 'DELETE', ...current, status: 200 });
   await request(`/api/admin/participants/${target.id}`, { ...current, status: 404 });
+  await request(targetPath, { method: 'PATCH', ...current, body: updateName, status: 404 });
   await request(`/api/admin/participants/${target.id}`, { method: 'DELETE', ...current, status: 404 });
   const refreshed = await request('/api/admin/dashboard', { ...current, status: 200 });
   assert.equal(refreshed.body.data.statistics.total, statistics.total - 1);

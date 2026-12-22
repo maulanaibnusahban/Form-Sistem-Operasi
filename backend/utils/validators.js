@@ -7,6 +7,8 @@ export const PROGRAM_STUDI_LIST = [
   'Akuntansi',
 ];
 
+export const RESPONDEN_FIELDS = ['nama_lengkap', 'nim', 'email', 'no_hp', 'program_studi'];
+
 export const REGEX_PATTERNS = {
   nama_lengkap: /^[A-Za-z][A-Za-z .'-]{2,99}$/,
   nim: /^[A-Z]\d{2}\.\d{4}\.\d{5}$/,
@@ -44,8 +46,7 @@ export function validateResponden(data = {}) {
   const errors = {};
 
   // Validasi tipe data dasar (tolak jika bukan object/bukan string di field)
-  const fields = ['nama_lengkap', 'nim', 'email', 'no_hp', 'program_studi'];
-  for (const field of fields) {
+  for (const field of RESPONDEN_FIELDS) {
     if (data[field] !== undefined && typeof data[field] !== 'string') {
       errors[field] = `${field} harus berupa teks (string)`;
     }
@@ -106,4 +107,13 @@ export function validateResponden(data = {}) {
     errors,
     normalized,
   };
+}
+
+export function duplicateRespondenErrors(error) {
+  const message = error.sqlMessage || error.message || '';
+  const key = /for key ['`"]([^'`"]+)['`"]\s*$/i.exec(message)?.[1]?.toLowerCase();
+
+  if (key?.includes('nim')) return { nim: 'NIM sudah terdaftar' };
+  if (key?.includes('email')) return { email: 'Email sudah terdaftar' };
+  return { nim: 'NIM atau Email sudah terdaftar' };
 }

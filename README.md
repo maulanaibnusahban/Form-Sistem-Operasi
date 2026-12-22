@@ -2,7 +2,7 @@
 
 Aplikasi fullstack untuk pendaftaran peserta Seminar Nasional Teknik Informatika (SEMNASTI) dan pengelolaan data peserta oleh administrator. Project ini merupakan kelanjutan aplikasi UTS untuk mata kuliah Sistem Operasi.
 
-Client menyediakan formulir pendaftaran. Panel admin menyediakan autentikasi, dashboard statistik, pencarian dan pengelolaan pendaftar, serta export Excel. Kedua aplikasi menggunakan identitas visual Neo-Brutalism dengan warna kuning, krem, border hitam, hard shadow, Space Grotesk, Space Mono, dan aset font yang dibundel secara lokal.
+Client menyediakan formulir pendaftaran. Panel admin menyediakan autentikasi, dashboard statistik, pencarian, detail, edit dan penghapusan pendaftar, serta export Excel. Kedua aplikasi menggunakan identitas visual Neo-Brutalism dengan warna kuning, krem, border hitam, hard shadow, Space Grotesk, Space Mono, dan aset font yang dibundel secara lokal.
 
 ## Arsitektur
 
@@ -230,6 +230,7 @@ Rate limit pendaftaran adalah 100 request per 5 menit per IP. Payload JSON dibat
 | GET | `/api/admin/participants/program-studi` | Pilihan program studi dari database |
 | GET | `/api/admin/participants/export` | Download XLSX seluruh hasil filter |
 | GET | `/api/admin/participants/:id` | Detail peserta |
+| PATCH | `/api/admin/participants/:id` | Memperbarui biodata peserta |
 | DELETE | `/api/admin/participants/:id` | Penghapusan peserta |
 
 Login menerima JSON dengan dua field.
@@ -243,9 +244,22 @@ Login menerima JSON dengan dua field.
 
 Login dan `/me` mengembalikan `data.admin` (ID, nama, username, email) dan `data.csrfToken`. Session ID dikirim melalui cookie `semnasti.admin` yang `HttpOnly`, host-only, `SameSite=Strict`, dan memiliki path `/api/admin`. Browser mengirim cookie melalui request same-origin.
 
-Seluruh endpoint setelah login membutuhkan sesi yang masih berlaku. Request perubahan data membutuhkan `Origin` yang diizinkan. Logout dan delete juga membutuhkan header `X-CSRF-Token` dari login atau `/me`. Untuk pengujian langsung menggunakan HTTP client, sertakan cookie sesi dan origin admin yang dikonfigurasi. Rate limit login membatasi lima percobaan gagal selama 15 menit per IP.
+Seluruh endpoint setelah login membutuhkan sesi yang masih berlaku. Request perubahan data membutuhkan `Origin` yang diizinkan. Logout, edit, dan delete juga membutuhkan header `X-CSRF-Token` dari login atau `/me`. Untuk pengujian langsung menggunakan HTTP client, sertakan cookie sesi dan origin admin yang dikonfigurasi. Rate limit login membatasi lima percobaan gagal selama 15 menit per IP.
 
-Format response JSON menggunakan `success`, `message` bila diperlukan, `data` untuk hasil, dan `errors` untuk validasi. Status yang digunakan meliputi HTTP 400 untuk parameter tidak valid, 401 untuk autentikasi, 403 untuk akses atau CSRF, 404 untuk data tidak ditemukan, 422 untuk validasi input, 429 untuk rate limit, dan 500/503 untuk kegagalan server atau layanan database.
+Format response JSON menggunakan `success`, `message` bila diperlukan, `data` untuk hasil, dan `errors` untuk validasi. Status yang digunakan meliputi HTTP 400 untuk parameter tidak valid, 401 untuk autentikasi, 403 untuk akses atau CSRF, 404 untuk data tidak ditemukan, 409 untuk duplikasi NIM atau email, 422 untuk validasi input, 429 untuk rate limit, dan 500/503 untuk kegagalan server atau layanan database.
+
+#### Edit pendaftar
+
+Endpoint detail mengembalikan `programStudiOptions` berisi program studi yang tersedia untuk form edit. Kirim `PATCH /api/admin/participants/:id` dengan field biodata yang ingin diubah (`nama_lengkap`, `nim`, `email`, `no_hp`, atau `program_studi`).
+
+```json
+{
+  "no_hp": "081234567890",
+  "program_studi": "Sistem Informasi"
+}
+```
+
+Field yang dikirim menggunakan validasi pendaftaran existing. Response berhasil menggunakan HTTP 200, dan daftar peserta diperbarui setelah penyimpanan. ID dan waktu pendaftaran merupakan metadata pendaftaran.
 
 #### Query daftar pendaftar dan export
 
@@ -280,9 +294,9 @@ npm --prefix admin run lint
 npm run build
 ```
 
-Integration test menggunakan akun dan peserta sintetis dengan identitas unik, memeriksa API publik, login, sesi, CSRF, rate limit, statistik, kombinasi filter dan sorting, pagination, detail, export, dan delete, kemudian membersihkan akun serta peserta uji berdasarkan identitas fixture tersebut.
+Integration test menggunakan akun dan peserta sintetis dengan identitas unik, memeriksa API publik, login, sesi, CSRF, rate limit, statistik, kombinasi filter dan sorting, pagination, detail, edit, export, dan delete, kemudian membersihkan akun serta peserta uji berdasarkan identitas fixture tersebut.
 
-Untuk pengujian UI, jalankan `npm run dev`, buka form client dan panel admin, lakukan pendaftaran peserta uji dari client, periksa perubahan statistik dan tabel pada admin, lalu uji filter, detail, export, penghapusan peserta uji, logout, refresh halaman yang terproteksi, dan layout pada ukuran layar desktop serta mobile.
+Untuk pengujian UI, jalankan `npm run dev`, buka form client dan panel admin, lakukan pendaftaran peserta uji dari client, periksa perubahan statistik dan tabel pada admin, lalu uji filter, detail, edit, export, penghapusan peserta uji, logout, refresh halaman yang terproteksi, dan layout pada ukuran layar desktop serta mobile.
 
 ## Production deployment pada Ubuntu Server
 

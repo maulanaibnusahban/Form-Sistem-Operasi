@@ -4,6 +4,7 @@ import { pool, readSnapshot } from '../../db.js';
 import { formatJakartaDateTime, jakartaDateKey } from '../../utils/dates.js';
 import { asyncHandler } from '../../utils/http.js';
 import { PARTICIPANT_COLUMNS, buildParticipantQuery, participantId, validateParticipantQuery } from '../../utils/participantQuery.js';
+import { PROGRAM_STUDI_LIST, RESPONDEN_FIELDS, duplicateRespondenErrors, validateResponden } from '../../utils/validators.js';
 
 function invalidQuery(res, errors) {
   return res.status(400).json({ success: false, message: 'Parameter pencarian atau filter tidak valid.', errors });
@@ -80,7 +81,44 @@ export function createParticipantsRouter(requireCsrf) {
     const [rows] = await pool.execute(`SELECT ${PARTICIPANT_COLUMNS} FROM responden WHERE id = ?`, [id]);
     if (!rows[0]) return res.status(404).json({ success: false, message: 'Data pendaftar tidak ditemukan.' });
 
-    return res.json({ success: true, data: rows[0] });
+    return res.json({ success: true, data: rows[0], programStudiOptions: PROGRAM_STUDI_LIST });
+  }));
+
+  router.patch('/:id', requireCsrf, asyncHandler(async (req, res) => {
+    const id = participantId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: 'ID pendaftaran tidak valid.' });
+
+    if (!req.body || typeof req.body !== 'object' || Array.isArray(req.body)) {
+      return res.status(400).json({ success: false, message: 'Gunakan payload JSON yang valid.' });
+    }
+    const fields = Object.keys(req.body);
+    if (!fields.length || fields.some((field) => !RESPONDEN_FIELDS.includes(field))) {
+      return res.status(400).json({ success: false, message: 'Sertakan data biodata yang dapat diperbarui.' });
+    }
+
+    // Validasi hanya field yang diubah agar data lama yang lain tetap dapat digunakan.
+    const { errors, normalized } = validateResponden(req.body);
+    const fieldErrors = Object.fromEntries(fields.filter((field) => errors[field]).map((field) => [field, errors[field]]));
+    if (Object.keys(fieldErrors).length) {
+      return res.status(422).json({ success: false, message: 'Validasi gagal.', errors: fieldErrors });
+    }
+
+    const assignments = fields.map((field) => `${field} = ?`).join(', ');
+    const values = fields.map((field) => normalized[field]);
+
+    try {
+      const [result] = await pool.execute(`UPDATE responden SET ${assignments} WHERE id = ?`, [...values, id]);
+      if (!result.affectedRows) {
+        const [rows] = await pool.execute('SELECT id FROM responden WHERE id = ?', [id]);
+        if (!rows.length) return res.status(404).json({ success: false, message: 'Data pendaftar tidak ditemukan.' });
+      }
+      return res.json({ success: true, message: 'Data pendaftar berhasil diperbarui.' });
+    } catch (error) {
+      if (error.code === 'ER_DUP_ENTRY') {
+        return res.status(409).json({ success: false, message: 'Data sudah terdaftar.', errors: duplicateRespondenErrors(error) });
+      }
+      throw error;
+    }
   }));
 
   router.delete('/:id', requireCsrf, asyncHandler(async (req, res) => {

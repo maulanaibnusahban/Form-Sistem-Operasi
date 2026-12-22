@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { pool } from '../db.js';
-import { validateResponden } from '../utils/validators.js';
+import { duplicateRespondenErrors, validateResponden } from '../utils/validators.js';
 
 const router = Router();
 
@@ -50,21 +50,10 @@ router.post('/', async (req, res) => {
   } catch (error) {
     // Tangani error duplikat entry (ER_DUP_ENTRY) dari constraint UNIQUE (nim & email)
     if (error.code === 'ER_DUP_ENTRY') {
-      const sqlMessage = error.sqlMessage || error.message || '';
-      const errors = {};
-
-      if (sqlMessage.toLowerCase().includes('nim')) {
-        errors.nim = 'NIM sudah terdaftar';
-      } else if (sqlMessage.toLowerCase().includes('email')) {
-        errors.email = 'Email sudah terdaftar';
-      } else {
-        errors.nim = 'NIM atau Email sudah terdaftar';
-      }
-
       return res.status(409).json({
         success: false,
         message: 'Data sudah terdaftar',
-        errors,
+        errors: duplicateRespondenErrors(error),
       });
     }
 

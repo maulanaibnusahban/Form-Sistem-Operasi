@@ -250,14 +250,14 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mono-data { font-family: var(--font-mono); font-size: 12px; font-variant-numeric: tabular-nums; }
 .data-table .mono-data { white-space: nowrap; }
 .recent-table { min-width: 610px; }
-.participant-table { min-width: 1080px; }
+.participant-table { min-width: 1130px; }
 .participant-table .number-cell { width: 48px; text-align: center; }
 .participant-table .table-name { min-width: 145px; max-width: 220px; }
 .email-cell { min-width: 170px; max-width: 245px; overflow-wrap: anywhere; }
 .date-cell { min-width: 130px; white-space: nowrap; }
 .date-cell span { display: block; }
 .date-cell small { display: block; margin-top: 2px; color: var(--muted); font-family: var(--font-mono); font-size: 11px; }
-.actions-cell { position: sticky; z-index: 1; right: 0; width: 100px; border-left: 1px solid var(--line); background: white; }
+.actions-cell { position: sticky; z-index: 1; right: 0; width: 152px; border-left: 1px solid var(--line); background: white; }
 .data-table th.actions-cell { z-index: 2; background: #f5f2e7; }
 .data-table tr:hover td.actions-cell { background: #fffdf0; }
 .row-actions { display: flex; align-items: center; gap: 7px; }
@@ -313,6 +313,10 @@ html:has(dialog[open]) { overflow: hidden; }
 .dialog-header h2 { font-size: 20px; font-weight: 700; text-transform: uppercase; letter-spacing: -.025em; }
 .dialog-body { padding: 23px 20px; }
 .dialog-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 15px 20px 19px; border-top: 2px solid var(--color-ink); }
+.edit-registration-id { margin-bottom: 15px; color: var(--muted); font-family: var(--font-mono); font-size: 12px; }
+.participant-edit-form .alert { margin-bottom: 15px; }
+.edit-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.edit-field-wide { grid-column: 1/-1; }
 .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
 .detail-grid dt { font-family: var(--font-mono); text-transform: uppercase; font-size: 11px; color: var(--muted); }
 .detail-grid dd { margin-top: 5px; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
@@ -409,6 +413,9 @@ html:has(dialog[open]) { overflow: hidden; }
   .field-label { font-size: 11px; }
   .control, .input-wrap { font-size: 14px; min-height: 44px; }
   .action-button { width: 44px; height: 44px; }
+  .data-table .actions-cell { width: 112px; padding-inline: 8px; }
+  .row-actions { display: grid; grid-template-columns: repeat(2, 44px); gap: 6px; }
+  .action-button--danger { grid-column: 1/-1; width: 100%; }
   .table-footer { padding: 13px; }
   .table-footer-left { gap: 8px; }
   .pagination { justify-content: space-between; width: 100%; }
@@ -418,6 +425,7 @@ html:has(dialog[open]) { overflow: hidden; }
   .dialog-header { padding: 12px 15px; }
   .dialog-header h2 { font-size: 18px; }
   .dialog-body { padding: 18px 15px; }
+  .edit-form-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .dialog-footer { padding: 13px 15px 17px; }
   .toast { right: 12px; bottom: 12px; }
 }

@@ -22,7 +22,7 @@ export function createAdminRouter() {
     router.use(cors({
       origin: [...security.config.origins],
       credentials: true,
-      methods: ['GET', 'POST', 'DELETE'],
+      methods: ['GET', 'POST', 'PATCH', 'DELETE'],
       allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
     }));
   }

@@ -9,6 +9,7 @@ import Toast from '../components/ui/Toast.jsx';
 import ParticipantFilters from '../components/participants/ParticipantFilters.jsx';
 import ParticipantTable from '../components/participants/ParticipantTable.jsx';
 import ParticipantDetail from '../components/participants/ParticipantDetail.jsx';
+import EditParticipantDialog from '../components/participants/EditParticipantDialog.jsx';
 import DeleteParticipantDialog from '../components/participants/DeleteParticipantDialog.jsx';
 
 const INITIAL_FILTERS = { programStudi: null, from: '', to: '', sort: 'newest', page: 1, limit: 10 };
@@ -44,6 +45,7 @@ export default function Participants() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [revision, setRevision] = useState(0);
   const [detailId, setDetailId] = useState(null);
+  const [editId, setEditId] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [exporting, setExporting] = useState(false);
   const [feedback, setFeedback] = useState(null);
@@ -87,6 +89,18 @@ export default function Participants() {
     }
   }
 
+  async function editParticipant(id, changes) {
+    try {
+      const result = await request(`/participants/${id}`, { method: 'PATCH', body: changes });
+      setEditId(null);
+      setFeedback({ tone: 'success', message: result.message });
+      refresh();
+    } catch (error) {
+      if (error.status === 404) refresh();
+      throw error;
+    }
+  }
+
   async function deleteParticipant(id) {
     try {
       const result = await request(`/participants/${id}`, { method: 'DELETE' });
@@ -108,10 +122,11 @@ export default function Participants() {
       <ParticipantFilters search={search} filters={filters} programs={programs.response?.data} programsLoading={programs.loading} programsError={programs.error} rangeError={rangeError} onSearch={updateSearch} onChange={updateFilter} onReset={resetFilters} onRetry={refresh} />
       <ParticipantTable
         rows={list.response?.data || []} pagination={pagination} limit={filters.limit} loading={loading} error={list.error} rangeError={rangeError} filtered={filtered}
-        onDetail={setDetailId} onDelete={setDeleteTarget} onPageChange={(page) => setFilters((previous) => ({ ...previous, page }))}
+        onDetail={setDetailId} onEdit={setEditId} onDelete={setDeleteTarget} onPageChange={(page) => setFilters((previous) => ({ ...previous, page }))}
         onLimitChange={(limit) => updateFilter('limit', limit)} onRetry={refresh} onReset={resetFilters}
       />
       {detailId !== null && <ParticipantDetail id={detailId} onClose={() => setDetailId(null)} />}
+      {editId !== null && <EditParticipantDialog id={editId} onClose={() => setEditId(null)} onSave={editParticipant} />}
       {deleteTarget && <DeleteParticipantDialog participant={deleteTarget} onClose={() => setDeleteTarget(null)} onDelete={deleteParticipant} />}
       <Toast feedback={feedback} onClose={dismissFeedback} />
     </div>

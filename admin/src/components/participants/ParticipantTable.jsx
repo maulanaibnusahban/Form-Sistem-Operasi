@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Eye, Trash2, ChevronDown, ArrowLeftRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Eye, Pencil, Trash2, ChevronDown, ArrowLeftRight } from 'lucide-react';
 import Button from '../ui/Button.jsx';
 import { EmptyState, ErrorState } from '../ui/StatePanel.jsx';
 import { formatDate, formatTime, formatNumber, programLabel } from '../../utils/formatters.js';
@@ -13,7 +13,7 @@ function TableSkeleton() {
   );
 }
 
-export default function ParticipantTable({ rows, pagination, limit, loading, error, rangeError, filtered, onDetail, onDelete, onPageChange, onLimitChange, onRetry, onReset }) {
+export default function ParticipantTable({ rows, pagination, limit, loading, error, rangeError, filtered, onDetail, onEdit, onDelete, onPageChange, onLimitChange, onRetry, onReset }) {
   const ready = !loading && !error && !rangeError && Boolean(pagination);
   const page = pagination?.page || 1;
   const totalPages = pagination?.totalPages || 1;
@@ -48,6 +48,7 @@ export default function ParticipantTable({ rows, pagination, limit, loading, err
                   <td className="actions-cell">
                     <div className="row-actions">
                       <button type="button" className="icon-button action-button" aria-label={`Lihat detail ${row.nama_lengkap}`} title="Lihat detail" onClick={() => onDetail(row.id)}><Eye size={19} aria-hidden="true" /></button>
+                      <button type="button" className="icon-button action-button" aria-label={`Edit ${row.nama_lengkap} (${row.nim})`} title="Edit pendaftar" onClick={() => onEdit(row.id)}><Pencil size={18} aria-hidden="true" /></button>
                       <button type="button" className="icon-button action-button action-button--danger" aria-label={`Hapus ${row.nama_lengkap}`} title="Hapus pendaftar" onClick={() => onDelete(row)}><Trash2 size={18} aria-hidden="true" /></button>
                     </div>
                   </td>
