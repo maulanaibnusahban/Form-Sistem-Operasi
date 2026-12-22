@@ -1,27 +1,28 @@
-import mysql from 'mysql2/promise';
-import dotenv from 'dotenv';
-import { fileURLToPath } from 'node:url';
+import mysql from "mysql2/promise";
+import dotenv from "dotenv";
+import { fileURLToPath } from "node:url";
 
-dotenv.config({ path: fileURLToPath(new URL('.env', import.meta.url)) });
+dotenv.config({ path: fileURLToPath(new URL(".env", import.meta.url)) });
 
 // Konfigurasi connection pool MySQL
 export const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
+  host: process.env.DB_HOST || "localhost",
   port: Number(process.env.DB_PORT) || 3306,
-  user: process.env.DB_USER || 'maul-db',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'db_so_app',
+  user: process.env.DB_USER || "maul-db",
+  password: process.env.DB_PASSWORD || "",
+  database: process.env.DB_NAME || "db_so_app",
+  socketPath: process.env.DB_SOCKET || undefined,
   waitForConnections: true,
   connectionLimit: 10,
   queueLimit: 0,
-  timezone: 'Z',
+  timezone: "Z",
 });
 
 // TIMESTAMP dibaca dalam UTC, kemudian ditampilkan dan dikelompokkan dalam WIB.
-pool.on('connection', (connection) => {
+pool.on("connection", (connection) => {
   connection.query("SET SESSION time_zone = '+00:00'", (error) => {
     if (error) {
-      console.error('[DB] Gagal mengatur zona waktu koneksi:', error.code);
+      console.error("[DB] Gagal mengatur zona waktu koneksi:", error.code);
       connection.destroy();
     }
   });
@@ -31,8 +32,8 @@ pool.on('connection', (connection) => {
 export async function readSnapshot(read) {
   const connection = await pool.getConnection();
   try {
-    await connection.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-    await connection.query('START TRANSACTION READ ONLY');
+    await connection.query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ");
+    await connection.query("START TRANSACTION READ ONLY");
     const result = await read(connection);
     await connection.commit();
     return result;
@@ -67,9 +68,9 @@ export async function initDatabase() {
     `;
 
     await connection.query(createTableQuery);
-    console.log('[DB] Koneksi database berhasil dan tabel `responden` siap.');
+    console.log("[DB] Koneksi database berhasil dan tabel `responden` siap.");
   } catch (error) {
-    console.error('[DB FATAL] Gagal menghubungkan atau menginisialisasi database:', error.message);
+    console.error("[DB FATAL] Gagal menghubungkan atau menginisialisasi database:", error.message);
     process.exit(1);
   } finally {
     if (connection) {
